@@ -1,5 +1,5 @@
 # LogicBot
-  A LightBot-style programming puzzle for the AC2 suite.
+  A LightBot-style programming puzzle written by Claude AI, using AHK v2 script.
 
   ![a gif of LogicBot](https://github.com/kunkel321/LogicBot/blob/main/LogicBotVid.gif)
 
@@ -16,8 +16,8 @@
     Jump      hop UP exactly one level, or DROP DOWN any number of levels
     Light     toggle the light on the tile you're standing on
     P1 / P2   run that procedure (recursion allowed -- tail calls are free)
-
-    A move that can't happen is harmless: the bot just bumps and continues.
+    
+  A move that can't happen is harmless: the bot just bumps and continues.
 
   MOUSE
     Click a palette icon ....... appends it to the active track
