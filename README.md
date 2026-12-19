@@ -1,14 +1,7 @@
 # LogicBot
-~a step logic sequencing game~
+  A LightBot-style programming puzzle written by Claude AI, using AHK v2 script.
 
-Program the little robot to light up all the indicated posts.
-
-I asked Claude AI to make me a cool game.  This is one of the ideas it had.  The code (AHK V2) is all AI-generated.
------------------
-
-From code comments:
-  LogicBot  --  v1.1
-  A LightBot-style programming puzzle for the AC2 suite.
+  ![a gif of LogicBot](https://github.com/kunkel321/LogicBot/blob/main/LogicBotVid.gif)
 
   You don't drive the bot.  You WRITE A PROGRAM and then watch it run.
   Fill the MAIN track with instructions, hit Run, and the bot executes them
@@ -23,8 +16,8 @@ From code comments:
     Jump      hop UP exactly one level, or DROP DOWN any number of levels
     Light     toggle the light on the tile you're standing on
     P1 / P2   run that procedure (recursion allowed -- tail calls are free)
-
-    A move that can't happen is harmless: the bot just bumps and continues.
+    
+  A move that can't happen is harmless: the bot just bumps and continues.
 
   MOUSE
     Click a palette icon ....... appends it to the active track
