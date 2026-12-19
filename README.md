@@ -20,10 +20,12 @@
   A move that can't happen is harmless: the bot just bumps and continues.
 
   MOUSE
-    Click a palette icon ....... appends it to the active track
-    Drag a palette icon ........ drops it into a specific slot
-    Drag a slot ................ reorders / moves between tracks
-    Drag a slot off the tracks .. deletes it
-    Click a filled slot ........ deletes it
-    Click an empty slot ........ makes that track active
-    Rotate buttons (board) ..... quarter-turn the camera CCW / CW
+  -  Click a palette icon ....... appends it to the active track
+  -  Drag a palette icon ........ drops it into a specific slot
+  -  Drag a slot ................ reorders / moves between tracks
+  -  Drag a slot off the tracks .. deletes it
+  -  Click a filled slot ........ deletes it
+  -  Click an empty slot ........ makes that track active
+  -  Rotate buttons (board) ..... quarter-turn the camera CCW / CW
+
+In the repo is `LogicBot.exe`.  That is NOT a compiled copy of `LogicBot.ahk`, it is a copy of AutoHotkey.exe that has been renamed.  The same-named .ahk and .exe must stay together.  
