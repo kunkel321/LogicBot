@@ -28,4 +28,4 @@
   -  Click an empty slot ........ makes that track active
   -  Rotate buttons (board) ..... quarter-turn the camera CCW / CW
 
-In the repo is `LogicBot.exe`.  That is NOT a compiled copy of `LogicBot.ahk`, it is a copy of AutoHotkey.exe that has been renamed.  The same-named .ahk and .exe must stay together.  
+In the repo is `LogicBot.exe`.  It is NOT a compiled copy of `LogicBot.ahk`.  It is a copy of AutoHotkey.exe that has been renamed to match the ahk.  The same-named .ahk and .exe must stay together.  On first run, a `LogicBot.ini` file will be created to hold your progress.  Deleting the ini resets your progress. 
