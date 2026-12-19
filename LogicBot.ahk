@@ -3,8 +3,8 @@
 
 /*
 ===============================================================================
-  LogicBot  --  v1.1
-  A LightBot-style programming puzzle for the AC2 suite.
+  LogicBot  --  Version date: 12-19-2026 
+  A LightBot-style programming puzzle.
 
   You don't drive the bot.  You WRITE A PROGRAM and then watch it run.
   Fill the MAIN track with instructions, hit Run, and the bot executes them
@@ -30,10 +30,11 @@
     Click a filled slot ........ deletes it
     Click an empty slot ........ makes that track active
     Rotate buttons (board) ..... quarter-turn the camera CCW / CW
+    Show arrow checkbox ........ show / hide the arrow ahead of the bot
 
   VIEW
     Q / E rotate the camera a quarter turn CCW / CW so tiles hidden behind tall
-    columns come into view.  It's purely visual -- the program, the bot's
+    columns come into view; the board swings smoothly round.  It's purely visual -- the program, the bot's
     facing and the run in progress are untouched, so you can rotate mid-run.
     Each level opens in its default view.
 
@@ -49,7 +50,7 @@
     Q / E ....... rotate view CCW / CW
     Wheel / Up / Down / PgUp / PgDn scroll the help overlay.
 
-  24 levels, from a four-step walk to a sixteen-storey tower.  The board scales
+  48 levels, from a four-step walk to a five-tier pyramid.  The board scales
   itself to fit, so tall levels shrink rather than run off the top.
 
   RENDERING
@@ -59,8 +60,8 @@
     client pixels (that's what keeps the mouse hit-testing honest).
 
   FILES
-    LogicBot.ini  -- speed, highest level unlocked, best instruction count
-                     per level.  Written next to the script.
+    LogicBot.ini  -- speed, show-arrow setting, highest level unlocked, best
+                     instruction count per level.  Written next to the script.
 
   Steve / kunkel321 -- AHK v2
 ===============================================================================
@@ -110,6 +111,11 @@ global COL_LTOP_ON   := 0xFFD24A
 global COL_BOT_BODY  := 0x4FC3F7
 global COL_BOT_HEAD  := 0xE6F3FD
 global COL_BOT_EDGE  := 0x1A5A80
+global COL_BOT_PACK  := 0x2A6F9E    ; backpack and visor
+global VISOR_HALF    := 1.45        ; half the visor's wrap, in radians (PI/2 = ear to ear)
+global EYE_SPREAD    := 0.55        ; each eye's angle from dead ahead, in radians
+global COL_ARROW     := 0xFF6A2B    ; facing arrow
+global COL_ARROWEDGE := 0x3A1408
 
 global INSCOL := Map(  "F", 0x4CAF6A
                      , "<", 0x4A90D9
@@ -260,6 +266,134 @@ global Levels := [
   , sx: 1, sy: 1, sf: 0, lim: [12, 9, 5] }
 ]
 
+; Levels 25-36.  To add more, append another { ... } here (or another Levels.Push).
+Levels.Push(
+  { name: "Rough Ground"
+  , hint: "Some steps are flat, some go up, some go down. A move that bumps costs you nothing."
+  , h:   ["1223344122311"]
+  , lit: [".*.*.*.**.***"]
+  , sx: 1, sy: 1, sf: 0, lim: [1, 4, 0] },
+  { name: "Relay Race"
+  , hint: "P1 may call P2, and P2 may call P1."
+  , h:   ["12....", ".23...", "..34..", "...45.", "....56", ".....6"]
+  , lit: [".*....", ".**...", "..**..", "...**.", "....**", ".....*"]
+  , sx: 1, sy: 1, sf: 0, lim: [1, 4, 4] },
+  { name: "Figure Eight"
+  , hint: "Two loops, one crossing. Both loops can be walked turning the same way."
+  , h:   ["111..", "1.1..", "11111", "..1.1", "..111"]
+  , lit: ["***..", "*.*..", "*****", "..*.*", "..***"]
+  , sx: 3, sy: 3, sf: 0, lim: [1, 5, 7] },
+  { name: "Terraces"
+  , hint: "Mow the hillside: east, up a step, west, up a step."
+  , h:   ["1111", "2222", "3333", "4444", "5555", "6666"]
+  , lit: ["****", "****", "****", "****", "****", "****"]
+  , sx: 1, sy: 1, sf: 0, lim: [1, 4, 11] },
+  { name: "Starfish"
+  , hint: "Light on the way out, or on the way back -- but not both."
+  , h:   ["...1...", "...2...", "...3...", "1234321", "...3...", "...2...", "...1..."]
+  , lit: ["...*...", "...*...", "...*...", "***.***", "...*...", "...*...", "...*..."]
+  , sx: 4, sy: 4, sf: 0, lim: [1, 12, 3] },
+  { name: "Snail Shell"
+  , hint: "The sides keep getting shorter. Walls are free brakes -- overshoot on purpose."
+  , h:   ["1111111", "......1", "11111.1", "1...1.1", "1.111.1", "1.....1", "1111111"]
+  , lit: ["......*", ".......", "*...*..", ".......", "..*.*..", ".......", "*.....*"]
+  , sx: 1, sy: 1, sf: 0, lim: [1, 9, 0] },
+  { name: "Crooked Street"
+  , hint: "Right, left, right, left -- but no two blocks are the same length."
+  , h:   ["1111.....", "...111...", ".....1...", ".....1...", ".....1...", ".....11..", "......1..", "......111"]
+  , lit: ["...*.....", "...*.*...", ".........", ".........", ".........", ".....**..", ".........", "......*.*"]
+  , sx: 1, sy: 1, sf: 0, lim: [1, 5, 5] },
+  { name: "Checkerboard"
+  , hint: "Every second tile, all the way there and all the way back."
+  , h:   ["111111", "111111", "111111", "111111", "111111", "111111"]
+  , lit: ["*.*.*.", ".*.*.*", "*.*.*.", ".*.*.*", "*.*.*.", ".*.*.*"]
+  , sx: 1, sy: 1, sf: 0, lim: [1, 3, 13] },
+  { name: "Even Steven"
+  , hint: "Bump into a wall and Light still flips the lamp. Flip it twice and nobody will know."
+  , h:   ["1111111", "......1", "11111.1", "1...1.1", "1.111.1", "1.....1", "1111111"]
+  , lit: ["*******", "......*", "*****.*", "*...*.*", "*.***.*", "*.....*", "*******"]
+  , sx: 1, sy: 1, sf: 0, lim: [2, 5, 4] },
+  { name: "Pinball"
+  , hint: "Roll until something stops you, then turn. The pillars are on your side."
+  , h:   ["1114111", "1411411", "1114111", "4114114", "1111111", "1111111", "1144411"]
+  , lit: ["..*..**", ".......", "....*.*", ".......", "*.....*", "*.*....", ".....**"]
+  , sx: 1, sy: 1, sf: 0, lim: [1, 9, 0] },
+  { name: "Goat Path"
+  , hint: "The snail shell again, but somebody left the ground unfinished."
+  , h:   ["1122345", "......6", "97778.6", "8...8.7", "7.876.5", "7.....3", "6876544"]
+  , lit: ["......*", ".......", "*...*..", ".......", "..*.*..", ".......", "*.....*"]
+  , sx: 1, sy: 1, sf: 0, lim: [1, 7, 4] },
+  { name: "Grand Tour"
+  , hint: "Walk or hop until the city stops you. Right, right, left. Repeat until dawn."
+  , h:   ["1112252", "1412223", "4212215", "3242242", "5212515", "3312413", "2314213"]
+  , lit: ["....*..", ".....**", ".*...*.", "...**..", ".**....", "..**...", "......."]
+  , sx: 1, sy: 1, sf: 0, lim: [1, 9, 7] }
+)
+
+; Levels 37-48.
+Levels.Push(
+  { name: "Radiator"
+  , hint: "Down a fin, light the foot, back up, along to the next one."
+  , h:   ["4444444", "3.3.3.3", "2.2.2.2", "1.1.1.1"]
+  , lit: [".......", ".......", ".......", "*.*.*.*"]
+  , sx: 1, sy: 1, sf: 0, lim: [1, 10, 3] },
+  { name: "Pinwheel"
+  , hint: "Every blade is the same blade. The trick is getting home facing a useful way."
+  , h:   ["..11.", "1.1..", "11111", "..1.1", ".11.."]
+  , lit: ["..**.", "*....", "*...*", "....*", ".**.."]
+  , sx: 3, sy: 3, sf: 0, lim: [1, 12, 2] },
+  { name: "Chain Links"
+  , hint: "Down one side of the chain and home along the other. The joints stay dark."
+  , h:   ["111....", "1.1....", "11111..", "..1.1..", "..11111", "....1.1", "....111"]
+  , lit: ["***....", "*.*....", "**.**..", "..*.*..", "..**.**", "....*.*", "....***"]
+  , sx: 1, sy: 1, sf: 0, lim: [8, 4, 4] },
+  { name: "Diamond"
+  , hint: "There is no diagonal instruction, so build one."
+  , h:   ["1111111", "1111111", "1111111", "1111111", "1111111", "1111111", "1111111"]
+  , lit: ["...*...", "..*.*..", ".*...*.", "*.....*", ".*...*.", "..*.*..", "...*..."]
+  , sx: 4, sy: 1, sf: 0, lim: [1, 5, 5] },
+  { name: "Greek Key"
+  , hint: "Up, over, down, over. Every leg is the same length."
+  , h:   ["111.111.1", "1.1.1.1.1", "1.111.111"]
+  , lit: ["***.***.*", "*.*.*.*.*", "..***.***"]
+  , sx: 1, sy: 3, sf: 0, lim: [1, 4, 9] },
+  { name: "Ricochet"
+  , hint: "P1 is the engine. This time MAIN has to do the steering, and nothing repeats."
+  , h:   ["1111111", "1111111", "3111111", "1113113", "3311111", "1111111", "3111131"]
+  , lit: ["..*...*", ".......", ".*....*", ".**....", ".......", ".......", "......."]
+  , sx: 1, sy: 1, sf: 0, lim: [11, 7, 0] },
+  { name: "Fire Escape"
+  , hint: "Three up, landing, three up, landing. Mind which way you turn."
+  , h:   ["defg", "dcba", "789a", "7654", "1234"]
+  , lit: ["****", "****", "****", "****", "****"]
+  , sx: 1, sy: 5, sf: 0, lim: [2, 6, 11] },
+  { name: "X Marks the Spot"
+  , hint: "Four diagonals, and you have to come home after each one."
+  , h:   ["1111111", "1111111", "1111111", "1111111", "1111111", "1111111", "1111111"]
+  , lit: ["*.....*", ".*...*.", "..*.*..", "...*...", "..*.*..", ".*...*.", "*.....*"]
+  , sx: 4, sy: 4, sf: 0, lim: [2, 4, 14] },
+  { name: "Four Towers"
+  , hint: "Circle each tower once. You end every lap exactly where you started it."
+  , h:   ["1111111", "1311131", "1111111", "1111111", "1111111", "1311131", "1111111"]
+  , lit: ["***.***", "*.*.*.*", "***.***", ".......", "***.***", "*.*.*.*", "***.***"]
+  , sx: 1, sy: 1, sf: 0, lim: [1, 5, 12] },
+  { name: "Rooftops"
+  , hint: "Ricochet, but the streets have stairs. Plan the whole route before you press Run."
+  , h:   ["1122121", "1124122", "1411421", "2341223", "2211233", "1414232", "1212113"]
+  , lit: [".....*.", "**.....", ".......", ".......", ".*...*.", ".......", "*......"]
+  , sx: 1, sy: 1, sf: 0, lim: [11, 7, 0] },
+  { name: "Metropolis"
+  , hint: "Grand Tour was the small town. Find the rhythm of the turns."
+  , h:   ["12234222", "22121321", "25222411", "22324211", "21252112", "11352211", "22211434", "13211113"]
+  , lit: ["...**..*", "*..*....", "..*.*...", ".*.*....", "....*..*", "*.*.....", "........", ".*..*..."]
+  , sx: 1, sy: 1, sf: 0, lim: [1, 9, 9] },
+  { name: "The Great Pyramid"
+  , hint: "Lap, climb, lap, climb. Each lap is shorter, and Forward will not walk off a ledge."
+  , h:   ["111111111", "122222221", "123333321", "123444321", "123454321", "123444321", "123333321", "122222221", "111111111"]
+  , lit: ["*.......*", ".*.....*.", "..*...*..", "...*.*...", "....*....", "...*.*...", "..*...*..", ".*.....*.", "*.......*"]
+  , sx: 1, sy: 1, sf: 0, lim: [1, 10, 9] }
+)
+
 ; ============================== STATE ========================================
 
 global G := { level: 1, unlocked: 1, speed: 2
@@ -277,7 +411,10 @@ global G := { level: 1, unlocked: 1, speed: 2
             , press: "", drag: false
             , help: false, helpScroll: 0, helpMax: 0
             , sc: 1.0, tw: 60, th: 30, tz: 22
-            , view: 0
+            , view: 0                             ; where the camera is headed, 0-3
+            , va: 0, qv: 0, vk: 0, vc: 1, vs: 0   ; where it is now -- see SetAngle()
+            , turn: ""
+            , showArrow: 1
             , last: 0
             , durMove: 240, durTurn: 200, durJump: 280, durLight: 170, durBump: 180 }
 
@@ -477,20 +614,34 @@ CurH() {
 }
 
 ; ---- camera rotation --------------------------------------------------------
-; G.view 0..3 = number of quarter turns clockwise.  The game logic always works
-; in GRID coordinates; only drawing goes through ToView().  The mapping is
-; linear, so fractional coordinates (mid-animation) rotate correctly too.
-ToView(gx, gy, &vx, &vy) {
-    switch G.view {
-        case 1:  vx := G.rows + 1 - gy, vy := gx
-        case 2:  vx := G.cols + 1 - gx, vy := G.rows + 1 - gy
-        case 3:  vx := gy,              vy := G.cols + 1 - gx
-        default: vx := gx,              vy := gy
+; Angles are in quarter turns clockwise.  G.view (0..3) is the stop the camera
+; is at or heading for; G.va is the live, fractional angle while it swings.
+; The game logic always works in GRID coordinates; only drawing goes through
+; ToView().  The mapping is linear, so mid-animation coordinates rotate too.
+SetAngle(q) {
+    near := Round(q)
+    G.va := q
+    G.qv := Mod(Mod(near, 4) + 4, 4)       ; nearest stop: decides the drawing order
+    G.vk := q - near                       ; how far past it we are, -0.5 .. 0.5
+    if (G.vk = 0) {                        ; exact values keep settled views pixel-crisp
+        G.vc := [1, 0, -1, 0][G.qv + 1]
+        G.vs := [0, 1, 0, -1][G.qv + 1]
+    } else {
+        G.vc := Cos(q * PI / 2)
+        G.vs := Sin(q * PI / 2)
     }
 }
 
+; grid -> view space, measured from the middle of the board
+ToView(gx, gy, &vx, &vy) {
+    u := gx - (G.cols + 1) / 2, w := gy - (G.rows + 1) / 2
+    vx := u * G.vc - w * G.vs
+    vy := u * G.vs + w * G.vc
+}
+
+; view cell (1-based, at the nearest stop) -> grid cell.  Drawing order only.
 FromView(vx, vy, &gx, &gy) {
-    switch G.view {
+    switch G.qv {
         case 1:  gx := vy,              gy := G.rows + 1 - vx
         case 2:  gx := G.cols + 1 - vx, gy := G.rows + 1 - vy
         case 3:  gx := G.cols + 1 - vy, gy := vx
@@ -498,9 +649,41 @@ FromView(vx, vy, &gx, &gy) {
     }
 }
 
+; which back-to-front diagonal a grid position falls on at the nearest stop
+DepthOf(gx, gy) {
+    switch G.qv {
+        case 1:  return G.rows + 1 - gy + gx
+        case 2:  return G.cols + 1 - gx + G.rows + 1 - gy
+        case 3:  return gy + G.cols + 1 - gx
+        default: return gx + gy
+    }
+}
+
 RotateView(dir) {
+    from := G.va, x0 := G.ox, y0 := G.oy
+    dest := (IsObject(G.turn) ? G.turn.a1 : from) + dir
+    if (Abs(dest - from) > 2)              ; key held down: don't queue up endless turns
+        return
     G.view := Mod(G.view + dir + 4, 4)
-    CenterBoard()
+    SetAngle(dest)
+    CenterBoard()                          ; find where the board will settle...
+    G.turn := {a0: from, a1: dest, x0: x0, y0: y0, x1: G.ox, y1: G.oy, t: 0}
+    StepTurn(0)                            ; ...then go back and swing there
+}
+
+StepTurn(dt) {
+    a := G.turn
+    a.t := Min(1, a.t + dt / 320)          ; 320 ms per turn
+    if (a.t >= 1) {
+        G.turn := ""
+        SetAngle(G.view)
+        G.ox := a.x1, G.oy := a.y1
+        return
+    }
+    e := 1 - (1 - a.t) ** 3                ; quick start, soft landing
+    SetAngle(a.a0 + (a.a1 - a.a0) * e)
+    G.ox := a.x0 + (a.x1 - a.x0) * e
+    G.oy := a.y0 + (a.y1 - a.y0) * e
 }
 
 Proj(gx, gy, gz) {
@@ -561,6 +744,8 @@ BuildButtons() {
     by := PANEL_Y - 34 - 10
     BtnRects.Push({x: CW - 16 - 34 - 6 - 34, y: by, w: 34, h: 34, id: "rotl"})
     BtnRects.Push({x: CW - 16 - 34,          y: by, w: 34, h: 34, id: "rotr"})
+    ; and the arrow checkbox in the bottom-left corner
+    BtnRects.Push({x: 16, y: by, w: 106, h: 34, id: "arrow"})
 }
 
 BtnLabel(id) {
@@ -589,14 +774,21 @@ LoadSettings() {
     G.unlocked := Integer(IniRead(IniFile, "Progress", "Unlocked", 1))
     G.unlocked := Max(1, Min(Levels.Length, G.unlocked))
     G.speed    := Max(1, Min(3, G.speed))
+    G.showArrow := Integer(IniRead(IniFile, "Options", "ShowArrow", 1)) ? 1 : 0
     G.best := Map()
     Loop Levels.Length
         G.best[A_Index] := Integer(IniRead(IniFile, "Best", "L" A_Index, 0))
+
+    ; If levels were added since the last run, the old "last level" is already
+    ; solved but nothing after it was unlocked.  Open the next one now.
+    while (G.unlocked < Levels.Length && G.best[G.unlocked] > 0)
+        G.unlocked += 1
 }
 
 SaveSettings() {
     try {
         IniWrite(G.speed,    IniFile, "Options",  "Speed")
+        IniWrite(G.showArrow, IniFile, "Options", "ShowArrow")
         IniWrite(G.unlocked, IniFile, "Progress", "Unlocked")
         for k, v in G.best {
             if (v > 0)
@@ -643,6 +835,7 @@ LoadLevel(n) {
     G.active := "main"
     G.help := false
     G.view := 0
+    G.turn := ""
     ComputeLayout()
     ResetRun()
     Say(L.hint, 0)
@@ -654,17 +847,16 @@ ComputeLayout() {
     G.tw := TW, G.th := TH, G.tz := TZ
 
     ; one scale that fits ALL four views, so rotating never resizes the board
-    keep := G.view
     sc := 1.0
     Loop 4 {
-        G.view := A_Index - 1
+        SetAngle(A_Index - 1)
         b := BoardBounds()
         if (b.w > availW)
             sc := Min(sc, availW / b.w)
         if (b.h > availH)
             sc := Min(sc, availH / b.h)
     }
-    G.view := keep
+    SetAngle(G.view)
     sc := Max(0.40, Min(1, sc))
 
     G.sc := sc
@@ -1044,6 +1236,8 @@ Tick() {
     }
     if (!IsObject(G.anim) && G.running && !G.won)
         StepOnce()
+    if IsObject(G.turn)
+        StepTurn(dt)
 
     Render()
 }
@@ -1068,10 +1262,10 @@ DrawBoard() {
     ; painter's order runs back-to-front in VIEW space, then maps each view
     ; cell back to the grid cell that is sitting there under this rotation
     bot := BotVisual()
-    ToView(bot.x, bot.y, &bvx, &bvy)
-    dBot := Round(bvx + bvy)
-    vCols := (G.view & 1) ? G.rows : G.cols
-    vRows := (G.view & 1) ? G.cols : G.rows
+    dBot := Round(DepthOf(bot.x, bot.y))
+    vCols := (G.qv & 1) ? G.rows : G.cols
+    vRows := (G.qv & 1) ? G.cols : G.rows
+    tc := TileCorners()
     maxD := G.cols + G.rows
     d := 2
     while (d <= maxD) {
@@ -1082,7 +1276,7 @@ DrawBoard() {
                 FromView(vx, vy, &gx, &gy)
                 c := Cell(gx, gy)
                 if (IsObject(c) && c.e)
-                    DrawTile(gx, gy, c)
+                    DrawTile(gx, gy, c, tc)
             }
             vx += 1
         }
@@ -1092,11 +1286,29 @@ DrawBoard() {
     }
     if (dBot < 2 || dBot > maxD)
         DrawBot(bot)
+    if G.showArrow
+        DrawFacing(bot)                    ; last, so nothing can hide it
 }
 
-DrawTile(gx, gy, c) {
+; screen offsets of a tile's corners from its center: [back, right, front, left].
+; At a stop that's the usual diamond; mid-swing it's the same square, turned.
+TileCorners() {
+    a := G.vk * PI / 2
+    c := Cos(a) / 2, s := Sin(a) / 2
+    r := ProjOff(c + s, s - c), f := ProjOff(c - s, s + c)
+    return [{x: -f.x, y: -f.y}, r, f, {x: -r.x, y: -r.y}]
+}
+
+; a tile outline (or a smaller copy of it, f < 1) centered on p
+TileQuad(p, tc, f := 1) {
+    q := []
+    for o in tc
+        q.Push([p.x + o.x * f, p.y + o.y * f])
+    return q
+}
+
+DrawTile(gx, gy, c, tc) {
     p := Proj(gx, gy, c.h)
-    w2 := G.tw / 2, h2 := G.th / 2
     dep := c.h * G.tz + 16 * G.sc
 
     if c.light {
@@ -1109,41 +1321,29 @@ DrawTile(gx, gy, c) {
     } else {
         top := COL_TOP
     }
-    lft := Shade(top, 0.74)
-    rgt := Shade(top, 0.58)
+    lft := Shade(top, 0.74 + 0.16 * G.vk)   ; light stays put while the board turns
+    rgt := Shade(top, 0.58 + 0.16 * G.vk)
     edge := Shade(top, 0.45)
 
-    Cv.Poly([[p.x - w2, p.y], [p.x, p.y + h2], [p.x, p.y + h2 + dep], [p.x - w2, p.y + dep]], lft, edge)
-    Cv.Poly([[p.x, p.y + h2], [p.x + w2, p.y], [p.x + w2, p.y + dep], [p.x, p.y + h2 + dep]], rgt, edge)
-    Cv.Poly([[p.x, p.y - h2], [p.x + w2, p.y], [p.x, p.y + h2], [p.x - w2, p.y]], top, edge)
+    q := TileQuad(p, tc)
+    r := q[2], f := q[3], l := q[4]
+    Cv.Poly([l, f, [f[1], f[2] + dep], [l[1], l[2] + dep]], lft, edge)
+    Cv.Poly([f, r, [r[1], r[2] + dep], [f[1], f[2] + dep]], rgt, edge)
+    Cv.Poly(q, top, edge)
 
     if c.light {
-        f := 0.52
         inner := c.lit ? Shade(COL_LTOP_ON, 1.12) : Shade(COL_LTOP_OFF, 1.45)
-        Cv.Poly([[p.x, p.y - h2 * f], [p.x + w2 * f, p.y], [p.x, p.y + h2 * f], [p.x - w2 * f, p.y]]
-              , inner, Shade(inner, 0.7))
-        if c.lit {
-            ring := 0.78
-            Cv.Poly([[p.x, p.y - h2 * ring], [p.x + w2 * ring, p.y]
-                   , [p.x, p.y + h2 * ring], [p.x - w2 * ring, p.y]]
-                  , -1, 0xFFF3B0, 2)
-        }
+        Cv.Poly(TileQuad(p, tc, 0.52), inner, Shade(inner, 0.7))
+        if c.lit
+            Cv.Poly(TileQuad(p, tc, 0.78), -1, 0xFFF3B0, 2)
     }
 }
 
 DrawBot(b) {
     p := Proj(b.x, b.y, b.z)
     k := Max(0.62, G.sc)                       ; sprite shrinks with the board, but not as fast
-    ang := (b.f + G.view) * PI / 2              ; grid facing -> on-screen facing
-    dx := Cos(ang), dy := Sin(ang)
-    nx := -dy, ny := dx
-
-    ; facing arrow, painted flat on the tile
-    tip  := ProjOff(dx * 0.36, dy * 0.36)
-    barA := ProjOff(dx * 0.08 + nx * 0.20, dy * 0.08 + ny * 0.20)
-    barB := ProjOff(dx * 0.08 - nx * 0.20, dy * 0.08 - ny * 0.20)
-    Cv.Poly([[p.x + tip.x, p.y + tip.y], [p.x + barA.x, p.y + barA.y], [p.x + barB.x, p.y + barB.y]]
-          , 0x36D1E0, 0x146A78)
+    ang := (b.f + G.va) * PI / 2                ; grid facing -> on-screen facing
+    th := PI / 4 - ang                         ; 0 = facing the viewer, +/-PI = facing away
 
     sq := b.sq
     bodyH := 26 * k * (1 - sq * 0.5)
@@ -1152,18 +1352,55 @@ DrawBot(b) {
 
     Cv.Ellipse(p.x - 13 * k, baseY - 5 * k, 26 * k, 11 * k, 0x2E3A52, 0x1C2436)
     Cv.Round_(p.x - bodyW / 2, baseY - bodyH, bodyW, bodyH, 7 * k, COL_BOT_BODY, COL_BOT_EDGE)
+    BotBand(p.x, baseY - bodyH * 0.82, bodyW / 2 - 1, bodyH * 0.6, th + PI, 0.95, COL_BOT_PACK)   ; backpack
 
     headY := baseY - bodyH - 17 * k
     Cv.Round_(p.x - 13 * k, headY, 26 * k, 18 * k, 6 * k, COL_BOT_HEAD, COL_BOT_EDGE)
-    Cv.Round_(p.x - 9 * k, headY + 5 * k, 18 * k, 9 * k, 3 * k, 0x22303F, -1)
-
-    eo := (dx - dy) * 2.4 * k
-    Cv.Ellipse(p.x - 5 * k + eo, headY + 7 * k, 4 * k, 4 * k, 0x7BE8FF, -1)
-    Cv.Ellipse(p.x + 1 * k + eo, headY + 7 * k, 4 * k, 4 * k, 0x7BE8FF, -1)
+    ; visor and eyes wrap round the head, so they slide as he turns.  The visor
+    ; reaches far enough back that its edge still shows when he faces away.
+    BotBand(p.x, headY + 5 * k, 13 * k, 9 * k, th, VISOR_HALF, COL_BOT_PACK)
+    for side in [-EYE_SPREAD, EYE_SPREAD] {
+        if (Cos(th + side) <= 0)               ; round the back of his head
+            continue
+        eyeW := Max(2, 4 * k * Cos(th + side))
+        Cv.Fill(p.x + 12 * k * Sin(th + side) - eyeW / 2, headY + 7 * k, eyeW, 4 * k, 0x7BE8FF)
+    }
 
     Cv.Line(p.x, headY, p.x, headY - 8 * k, COL_BOT_EDGE, 2)
     tipCol := G.running ? 0xFF7A45 : 0x9AA6BC
     Cv.Ellipse(p.x - 3 * k, headY - 12 * k, 6 * k, 6 * k, tipCol, -1)
+}
+
+; A patch painted on an upright cylinder (radius r, centered on cx), seen from
+; the front.  th = which way the patch faces, half = half its width, in radians.
+; Only the part on the near side is drawn.
+BotBand(cx, y, r, h, th, half, col) {
+    while (th > PI)
+        th -= 2 * PI
+    while (th < -PI)
+        th += 2 * PI
+    a := Max(th - half, -PI / 2), b := Min(th + half, PI / 2)
+    if (b <= a)
+        return
+    x0 := cx + r * Sin(a), x1 := cx + r * Sin(b)
+    if (x1 - x0 >= 1)
+        Cv.Fill(x0, y, x1 - x0, h, col)
+}
+
+; Arrow hovering just ahead of the bot.  It points along the tiles, but its shape
+; is drawn face-on: tilted flat like a tile, it gets too skewed to read.
+DrawFacing(b) {
+    p := Proj(b.x, b.y, b.z)
+    k := Max(0.62, G.sc)
+    ang := (b.f + G.va) * PI / 2
+    o := ProjOff(Cos(ang), Sin(ang))
+    n := Sqrt(o.x * o.x + o.y * o.y)
+    ux := o.x / n * k, uy := o.y / n * k
+    pts := []
+    ; [ahead, sideways] in pixels: tail, shaft, barb, tip, barb, shaft, tail
+    for q in [[15, -3], [26, -3], [26, -9], [40, 0], [26, 9], [26, 3], [15, 3]]
+        pts.Push([p.x + ux * q[1] - uy * q[2], p.y + uy * q[1] + ux * q[2]])
+    Cv.Poly(pts, COL_ARROW, COL_ARROWEDGE, (k < 0.8) ? 1 : 2)
 }
 
 DrawHud() {
@@ -1203,6 +1440,10 @@ DrawPanel() {
     ; ---- buttons
     for r in BtnRects {
         hot := IsObject(G.hover) && G.hover.kind = "btn" && G.hover.id = r.id
+        if (r.id = "arrow") {
+            DrawCheck(r, "Show arrow", G.showArrow, hot)
+            continue
+        }
         on := (r.id = "run" && G.running)
         bg := on ? 0x8A4040 : (hot ? 0x39415A : 0x2F3648)
         Cv.Round_(r.x, r.y, r.w, r.h, 7, bg, 0x475070)
@@ -1225,7 +1466,19 @@ DrawPanel() {
     else if (IsObject(G.hover) && G.hover.kind = "btn" && (G.hover.id = "rotl" || G.hover.id = "rotr"))
         ftr := "ROTATE VIEW  -  quarter turn " ((G.hover.id = "rotr") ? "clockwise (E)" : "counter-clockwise (Q)")
              . ".  Camera only; the program is unaffected."
+    else if (IsObject(G.hover) && G.hover.kind = "btn" && G.hover.id = "arrow")
+        ftr := "SHOW ARROW  -  show or hide the orange arrow that points the way the bot is facing"
     Cv.Txt(ftr, 16, CH - 30, CW - 32, 20, 0x6E7791, 11, 400, 0x24)
+}
+
+DrawCheck(r, label, checked, hot) {
+    y := r.y + (r.h - 16) / 2
+    Cv.Round_(r.x, y, 16, 16, 3, hot ? 0x39415A : 0x2F3648, hot ? COL_ACCENT : 0x475070)
+    if checked {
+        Cv.Line(r.x + 4, y + 8, r.x + 7, y + 11, COL_ACCENT, 2)
+        Cv.Line(r.x + 7, y + 11, r.x + 12, y + 4, COL_ACCENT, 2)
+    }
+    Cv.Txt(label, r.x + 23, r.y, r.w - 23, r.h, hot ? COL_TEXT : COL_DIM, 11, 600, 0x24)
 }
 
 DrawTrack(t) {
@@ -1451,9 +1704,10 @@ HelpLines() {
     , "the bottom-right of the board) turn the camera a quarter turn at a time."
     , "Only the camera moves -- your program, the bot's facing and any run in progress"
     , "are unaffected, so it is safe to rotate mid-run. Each level opens in its default view."
+    , "The orange arrow points the way the bot is facing. Untick Show arrow to hide it."
     , ""
     , "#PROGRESS"
-    , "Speed, the highest level reached, and your best instruction count per level are"
+    , "Settings, the highest level reached, and your best instruction count per level are"
     , "kept in LogicBot.ini next to the script. Delete it to start over."
     ]
 }
@@ -1645,6 +1899,7 @@ DoButton(id) {
         case "help":  G.help := !G.help, G.helpScroll := 0
         case "rotl":  RotateView(-1)
         case "rotr":  RotateView(1)
+        case "arrow": G.showArrow := !G.showArrow, SaveSettings()
     }
 }
 
